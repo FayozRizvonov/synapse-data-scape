@@ -35,6 +35,7 @@ import { VoiceAssistant } from './VoiceAssistant';
 import ChatView from './ChatView';
 import { usePharmaMetrics, useModelPerformanceStats } from '@/hooks/usePharmaMetrics';
 import { usePharmaSmDashboardMetrics } from '@/hooks/usePharmaSmDashboardMetrics';
+import { DEMO_PROJECT_ID } from '@/constants/project';
 import type { MetricCard as KBMetricCard } from '@/data/metricsKnowledgeBase';
 
 // Local interface for our component that extends the base MetricCard
@@ -89,20 +90,28 @@ const FarmaMetricsWithAssistant = () => {
   const [expandedMetricId, setExpandedMetricId] = useState<string | null>(null);
   const [metricRange, setMetricRange] = useState<'3m' | '6m' | '12m'>('12m');
 
-  // Live data from Supabase (MMM outputs)
-  // NOTE: key metrics and model-fit stats still read the ORIGINAL project id, not
-  // DEMO_PROJECT_ID. Repointing them belongs in its own change, because the two projects
-  // report very different model quality and the switch is not cosmetic:
+  // Live data from Supabase (MMM outputs), for the project this UI is a demo of.
   //
-  //   fa95a40e (here)   r2 99.53%  MAPE  4.04%   run of 2025-09-02
-  //   550e8400          r2 39.80%  MAPE 23.26%   run of 2026-10-19
+  // These two reads were pinned to fa95a40e-7574-47c1-9c46-85820edad19f, which is not
+  // this project: that brand belongs to company 841c36a7 (Bayer), whose only members
+  // are hari.krishnaiyer1@ and torsten.weber@bayer.com. The read worked because
+  // mmm_model_outputs carried a `using (true)` RLS policy, so any signed-in user could
+  // read every tenant's rows. Scoping that policy to the owning company
+  // (20261111100000_scope_permissive_rls_to_company.sql) left both sections blank for
+  // everyone outside Bayer, which is what finally made the wrong id visible.
   //
-  // The 99.53% is the stale one and is not a real fit -- it predates 2026-10-11, so it is
-  // inflated by the synthetic interpolation sawtooth. 39.80% is the honest number. Showing
-  // the honest number is right, but it is a 60-point drop on a headline the client is
-  // watching, so it is a decision to take deliberately rather than smuggle in alongside a
-  // card-reconciliation fix. The situation cards below are unaffected: they come from
-  // usePharmaSmDashboardMetrics, which resolves the project itself.
+  // The two projects report very different model quality, so the switch is not cosmetic:
+  //
+  //   fa95a40e          r2 99.53%  MAPE  4.04%   run of 2025-09-02   (Bayer's)
+  //   550e8400 (here)   r2 39.80%  MAPE 23.26%   run of 2026-10-19
+  //
+  // 39.80% is the honest number. The 99.53% is not a real fit -- it predates
+  // 2026-10-11, so it is inflated by the synthetic interpolation sawtooth -- and it was
+  // never this project's figure to show.
+  //
+  // The situation cards below are unaffected: they come from
+  // usePharmaSmDashboardMetrics, which resolves the project itself and reads the demo_*
+  // tables rather than mmm_model_outputs.
   const {
     keyMetrics: hookKeyMetrics,
     uiKeyMetrics,
@@ -110,7 +119,7 @@ const FarmaMetricsWithAssistant = () => {
     error: metricsError,
     refreshData
   } = usePharmaMetrics({
-    projectId: 'fa95a40e-7574-47c1-9c46-85820edad19f',
+    projectId: DEMO_PROJECT_ID,
     period: selectedPeriod,
     autoRefresh: true,
     refreshInterval: 60000
@@ -126,7 +135,7 @@ const FarmaMetricsWithAssistant = () => {
   const situationCards = pharmaSmMetrics?.situation;
 
   const { rSquared, mape } = useModelPerformanceStats({
-    projectId: 'fa95a40e-7574-47c1-9c46-85820edad19f'
+    projectId: DEMO_PROJECT_ID
   });
 
   // Function to get data based on selected period
