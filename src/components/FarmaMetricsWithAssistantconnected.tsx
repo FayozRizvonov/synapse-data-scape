@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
+import { DEMO_PROJECT_ID } from '@/constants/project';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tooltip as UITooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -82,7 +83,9 @@ const FarmaMetricsWithAssistant = () => {
   const [selectedPeriod, setSelectedPeriod] = useState('2022-2024');
   const [selectedBreakdownPeriod, setSelectedBreakdownPeriod] = useState('2022-2024');
 
-  // Use dynamic data hooks
+  // Use dynamic data hooks.
+  // Both reads were pinned to Bayer's project id; see the note in
+  // FarmaMetricsWithAssistant.tsx for why that was wrong and what changed.
   const {
     keyMetrics: dynamicKeyMetrics,
     situationMetrics: dynamicSituationMetrics,
@@ -96,7 +99,7 @@ const FarmaMetricsWithAssistant = () => {
     refreshData,
     setPeriod
   } = usePharmaMetrics({
-    projectId: "fa95a40e-7574-47c1-9c46-85820edad19f",
+    projectId: DEMO_PROJECT_ID,
     period: selectedPeriod,
     autoRefresh: true,
     refreshInterval: 60000 // 1 minute
@@ -112,7 +115,7 @@ const FarmaMetricsWithAssistant = () => {
     loading: statsLoading,
     error: statsError
   } = useModelPerformanceStats({
-    projectId: "fa95a40e-7574-47c1-9c46-85820edad19f"
+    projectId: DEMO_PROJECT_ID
   });
 
   // Helper function to get icon for metric
