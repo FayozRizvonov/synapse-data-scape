@@ -116,9 +116,14 @@ $$;
 comment on function public.is_project_admin(uuid) is
   'True when the caller is an active admin of the company owning this brand/project.';
 
--- Only signed-in users ever need these; anon would get false anyway.
+-- Only signed-in users ever need these.  Revoking from PUBLIC is not enough on
+-- Supabase: default privileges grant EXECUTE to anon directly, so anon has to be named.
+-- (Both functions are fail-closed anyway -- auth.uid() is null for anon, so they return
+-- false for every input -- but the grant should say what is meant.)
 revoke execute on function public.is_project_member(uuid) from public;
 revoke execute on function public.is_project_admin(uuid)  from public;
+revoke execute on function public.is_project_member(uuid) from anon;
+revoke execute on function public.is_project_admin(uuid)  from anon;
 grant  execute on function public.is_project_member(uuid) to authenticated;
 grant  execute on function public.is_project_admin(uuid)  to authenticated;
 
