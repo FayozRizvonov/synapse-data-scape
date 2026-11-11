@@ -8,9 +8,14 @@
 --
 -- The anon key ships inside the frontend bundle, so anyone who had loaded the site
 -- could insert rows into the table the dashboard renders.  Nothing had been written
--- through it (0 rows), so this closes a hole rather than cleaning up after one.  The
--- table has no migration of its own -- it was created in the dashboard, which is also
--- how it came by these policies.
+-- through it (0 rows), so this closes a hole rather than cleaning up after one.
+--
+-- The table and that policy were applied straight to the database and never committed:
+-- the database's migration history has create_mmm_ui_key_metrics (20250902030453) and
+-- mmm_ui_key_metrics_insert_policy (20250902041918), and supabase/migrations/ has
+-- neither.  Same for rls_policy_mmm_model_outputs_public_select (20250902022120) in
+-- part two below.  That drift is why a `using (true)` on a tenant table survived
+-- unreviewed.
 --
 -- THE DEFECT, part two, and the one that actually leaked data.  Nine policies across
 -- six tables join
