@@ -6,7 +6,12 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[]
 
-export type Database = ({} as any)
+// Deliberately untyped: the generated schema types were stripped out, so every
+// `supabase.from(...)` call is checked at runtime, not here. This was written as
+// `({} as any)`, which is an *expression* — `as` is not legal in a type position, so
+// `tsc -p tsconfig.app.json` could not parse this file and reported three syntax
+// errors on this line. The intent was "Database is unchecked"; this states it validly.
+export type Database = any
 
 type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
 

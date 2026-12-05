@@ -371,8 +371,10 @@ whether Phase 2 is answerable. **Do not start Phase 2 before Phase 0 reports.**
    `rolling_origin`), and a candidate wins only when its interval clears zero *and* the gain
    exceeds `min_improvement` — the threshold alone could never express the first condition.
    `backtest_metrics` reports the production spec the same way, over origins chosen so every
-   forecast target sits inside the window withheld from the search. Still outstanding: running it
-   on the real dovato data, which is the exit criterion below and needs ~180 MCMC fits.
+   forecast target sits inside the window withheld from the search. **Run on the real dovato data
+   2026-12-05** (84 fits, 12 origins × 7 specs) — see the exit criterion below; the headline is that
+   the default specification scores **−0.1083** under this referee, against **+0.1626** from the
+   single-holdout referee on the same split.
 2. ~~**Separate selection from evidence.**~~ **Done 2026-10-22.** The search gets its own holdout
    window before the reported one and never sees the reported periods;
    `holdout_metrics.selection_independent` carries the verdict and `mmm_model_gate_status` refuses
@@ -388,10 +390,66 @@ whether Phase 2 is answerable. **Do not start Phase 2 before Phase 0 reports.**
 5. **Widen the audit record**: K, pre-registered slate, `min_improvement`, holdout definition,
    selection-aware estimate, per-candidate `rationale`.
 
-*Exit criterion:* re-run the dovato search under the paired referee. If no candidate's paired
-interval clears zero — the likely outcome — that is the finding, and it is publishable internally:
-on 33-month single-geography data no specification search, LLM-driven or not, produces evidence a
-pharma client should be shown. Keep the curated default; report any search as exploratory.
+*Exit criterion — **reported 2026-12-05**.* The dovato search was re-run under the paired referee:
+7 specifications × 12 origins = 84 MCMC fits, horizon 1, `min_train` 14, 2000 resamples over
+origins, two-window split (search selects on 2024-10…2025-03, reports on 2025-04…09).
+
+**The prediction above was wrong on its face and right underneath.** Two of the six one-step moves
+cleared zero, and `kept_default` came back **false**:
+
+| one-step move | skill | paired gain | 90% interval | p_better | demonstrated |
+|---|---|---|---|---|---|
+| default `controls=[comp1,ex_1,ex_2] harmonics=1 trend=on` | **−0.1083** | — | — | — | — |
+| drop `comp1` → `[ex_1,ex_2]` | −0.1478 | −0.0394 | [−0.1307, +0.0315] | 0.198 | no |
+| drop `ex_1` → `[comp1,ex_2]` | −0.0770 | +0.0313 | [+0.0071, +0.0668] | 0.991 | **yes** |
+| drop `ex_2` → `[comp1,ex_1]` | −0.1125 | −0.0355 | [−0.0703, −0.0036] | 0.037 | no |
+| harmonics 1→0 | −0.0790 | −0.0020 | [−0.0554, +0.0323] | 0.488 | no |
+| harmonics 1→2 | −0.1148 | −0.0378 | [−0.1238, +0.0289] | 0.173 | no |
+| **trend off** (winner) | **+0.0809** | +0.1578 | [+0.0229, +0.3320] | 0.976 | **yes** |
+
+Gains are against the incumbent each candidate was actually judged against, which advances within
+the round. The winner against the *default*: **+0.1892, [+0.0458, +0.3904], p_better 0.9875,
+demonstrated true.** The search stopped at the fit budget after round 1, so only one-step moves
+were explored.
+
+Three readings, in increasing order of importance:
+
+1. **The default specification's out-of-sample skill is negative.** −0.1083 over twelve genuine
+   one-step forecasts: the production specification forecasts next month *worse than predicting the
+   training mean*. Six of the seven specifications tried are negative. The single-holdout referee,
+   on the *same two-window split*, scored that same default **+0.1626** — the two referees disagree
+   about the production model **in sign**. That is the strongest evidence available that the
+   single-window number was never measuring forecasting ability, and it is worth more than any
+   winner the search could have produced.
+2. **The demonstrated gain is not robust.** Horizon 1 at G=SB=1 puts one point in each origin, so
+   per-origin RMSE *is* that point's error and the paired interval can be recomputed over any
+   subset of origins exactly (the reconstruction reproduces the recorded figures to five decimals).
+   Doing so shows the verdict rests entirely on the most data-starved origins:
+
+   | origins kept | n | paired gain | 90% interval | demonstrated |
+   |---|---|---|---|---|
+   | all (n_train 15+) | 12 | +0.1892 | [+0.0458, +0.3904] | **yes** |
+   | n_train ≥ 18 | 9 | +0.0433 | [−0.0562, +0.1654] | no |
+   | n_train ≥ 20 | 7 | +0.0247 | [−0.1366, +0.2343] | no |
+   | n_train ≥ 22 | 5 | +0.1194 | [−0.1248, +0.3868] | no |
+
+   Drop three origins and "demonstrated" becomes "cannot tell". The trend costs most exactly where
+   training data is shortest — at origin 15 the default's RMSE is 31,129 against 13,443 with the
+   trend off, 2.3× — and by origins 20, 21, 23 and 26 the default wins. `min_train` defaulted to 14
+   and the origins begin at 15, so this backtest sits on the floor `plan_origins` warns about: the
+   early origins measure a model starved of data rather than the specification being judged. What
+   was demonstrated is **"a fitted linear trend extrapolates badly from fifteen monthly points"**,
+   which is a claim about sample size — not **"dovato has no trend"**, which is what a client hears.
+3. **Both referees rank dropping `comp1` last** (single-holdout +0.0329, i.e. −0.130 against the
+   default, worst of six; rolling-origin −0.1478, worst of seven) — and the previously documented
+   winner `controls=[ex_1,ex_2] harmonics=2 trend=on` is built on precisely that move. Two referees
+   that disagree in sign about the default agree that its first step is the worst available one.
+
+So the conclusion the plan anticipated survives, by a different route: **a gain that evaporates when
+three origins are removed is not evidence a pharma client should be shown.** Keep the curated
+default and report any search as exploratory — but the trend is now a named open question, and the
+right response is a documented modelling decision about trend extrapolation on short monthly
+series, not another search. The negative baseline, not the winner, is the finding.
 
 ### Phase 1 — widen the neighbourhood by hand (no LLM)
 
