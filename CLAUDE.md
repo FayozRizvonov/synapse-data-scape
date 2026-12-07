@@ -356,16 +356,49 @@ reads it rather than inferring it. It is true when no search ran, when the searc
 when the search kept the default (the incumbent's score is its own, not a maximum), or
 when the reported window was withheld.
 
-> The result below was produced under the **old, shared-window** protocol, so the gain is
-> not a clean out-of-sample estimate — the expected maximum of ~8 statistically identical
-> candidates on this data is itself about +0.17. Re-run under the two-window split before
-> citing it. The coverage improvement is the more trustworthy half: coverage has a known
-> null (0.9), skill has none. Analysis in `docs/llm-spec-proposal-evaluation.md`.
+> ⚠️ **Do not cite the table below.** It was produced under the **old, shared-window**
+> protocol, so the gain is not an out-of-sample estimate — the expected maximum of ~8
+> statistically identical candidates on this data is itself about +0.17. The paired referee
+> has since contradicted it; see *What the paired referee concluded* underneath. Analysis in
+> `docs/llm-spec-proposal-evaluation.md`.
 
 | | skill_vs_naive | coverage_90 |
 |---|---|---|
 | default `controls=[comp1,ex_1,ex_2] harmonics=1 trend=on` | +0.0621 | 0.50 |
 | **winner** `controls=[ex_1,ex_2] harmonics=2 trend=on` | **+0.2294** | **0.83** |
+
+#### What the paired referee concluded (2026-12-05)
+
+Re-run on dovato under `MMM_BACKTEST_ORIGINS=12`: 7 specifications × 12 origins = 84 fits,
+horizon 1, two-window split (select on 2024-10…2025-03, report on 2025-04…09).
+
+**The default specification's out-of-sample skill is negative: −0.1083.** Over twelve
+genuine one-step forecasts it predicts next month *worse than the training mean*. The
+single-holdout referee scored that same default **+0.1626** on the same split — the two
+referees disagree about the production model **in sign**, which is the clearest evidence yet
+that the single-window figure was not measuring forecasting ability.
+
+The search did **not** keep the default (`kept_default: false`). Two one-step moves cleared
+zero: dropping `ex_1` (+0.0313, [+0.0071, +0.0668]) and **turning the trend off**
+(+0.1578, [+0.0229, +0.3320]), the latter winning at **+0.1892, [+0.0458, +0.3904],
+p_better 0.9875** against the default.
+
+**That verdict is not robust, and the table above is worse than superseded — it is inverted.**
+
+- The gain lives in the data-starved origins. Restricting to origins whose training window is
+  ≥ 18 periods gives +0.0433, [−0.0562, +0.1654] — the interval straddles zero. At origin 15
+  the default's RMSE is 31,129 against 13,443 with the trend off (2.3×), while by origins 20,
+  21, 23 and 26 the default wins. So the finding is "a fitted linear trend extrapolates badly
+  from fifteen monthly points", a claim about sample size — not "dovato has no trend".
+- **Both referees rank dropping `comp1` last** (−0.130 against the default under
+  single-holdout, −0.1478 under rolling-origin), and the "winner" in the table above is built
+  on exactly that move.
+
+Practical upshot: keep the curated default, treat any search output as exploratory, and treat
+trend extrapolation on short monthly series as a modelling decision to be made by hand and
+written down rather than searched. `coverage_90_mu` ran 0.25–0.58 across all seven
+specifications (badly overconfident about the mean function) while `coverage_90_predictive`
+ran 0.92–1.00 — the two are not interchangeable.
 
 > **The default spec must stay bit-identical.** PyMC consumes random draws in declaration
 > order, so a mathematically identical spec declared differently samples differently.
@@ -471,6 +504,12 @@ Read `skill_vs_naive` first: it is `1 - rmse/rmse_of_predicting_the_training_mea
 zero the model carries no out-of-sample information whatever its r² says. `coverage_90` is the
 share of actuals falling inside the 90% predictive interval — well under 0.9 means the model is
 overconfident. On the 33-month dovato data with `N=6`: skill `+0.065`, coverage `0.50`.
+
+> That `+0.065` is a **single-window** number. The paired rolling-origin referee scores the
+> same default specification at **−0.1083** over twelve origins — negative, i.e. worse than
+> the training mean. Where the two disagree, prefer the paired figure: it has an interval and
+> twelve evaluation points against six. See *Specification search → What the paired referee
+> concluded*.
 
 ### Rolling-origin backtesting — paired, and with an interval
 
