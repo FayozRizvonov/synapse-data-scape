@@ -1,0 +1,41 @@
+-- Drop aidt_service_override: it is another product's table.
+--
+-- public.aidt_service_override holds price and volume overrides for the Agency of
+-- Innovation of Tajikistan's service-priority tool, which lives in the
+-- leadership-tool repository and is deployed separately. It is not CLAIRE data and
+-- never was. It sat in this database because the Trigma AI organisation was at its
+-- two-project free-tier limit when that tool was built, and an `aidt_` prefix was
+-- the only thing separating it from CLAIRE's schema.
+--
+-- 20261111100000_scope_permissive_rls_to_company.sql flagged it and deliberately
+-- left it alone, on the grounds that it was not ours to lock. That was the right
+-- call then and this is the follow-through: the owner's decision is that it leaves
+-- CLAIRE entirely rather than stays here with tightened policies.
+--
+-- WHAT GOES WITH IT. The two permissive policies this database had no business
+-- carrying -- aidt_override_anon_read (SELECT to anon, using true) and
+-- aidt_override_auth_write (ALL to authenticated, using true) -- go with the
+-- table, as do its primary key, its updated_at index and its three check
+-- constraints. After this, no object in public sits outside CLAIRE's tenancy
+-- model.
+--
+-- ROWS: none. The table was empty at the time of the drop, verified immediately
+-- before applying, so no figure is lost and this is effectively DDL only. Had it
+-- held rows they would have been exported first -- the override mechanism's whole
+-- point is that every row carries a mandatory `source`, and sources are expensive
+-- to re-acquire.
+--
+-- THE TABLE WAS NEVER DECLARED IN THIS REPOSITORY. It was created by migration
+-- 20260822142539, applied straight to the database with no file committed here --
+-- the same drift that let a `using (true)` policy onto a tenant table unreviewed.
+-- So this file removes something the repository never declared. `if exists` keeps
+-- it honest on a fresh database, where the table has never existed and this is a
+-- no-op.
+--
+-- NOT REVERSIBLE FROM HERE, BY DESIGN. The full definition is preserved in the
+-- owning repository, at leadership-tool/supabase/aidt_service_override.sql, to be
+-- recreated in a Supabase project of its own. The organisation now has a free
+-- project slot, so that costs nothing. Recreating it here would undo the point of
+-- this migration.
+
+drop table if exists public.aidt_service_override;
