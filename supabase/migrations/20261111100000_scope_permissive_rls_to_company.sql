@@ -39,8 +39,9 @@
 -- orchestrator-stream/index.ts:128 takes the latest 10 rows and leaves the scoping to
 -- RLS.  So every signed-in user's assistant context was assembled from every tenant's
 -- model outputs.  Measured before this migration: the two members of the smaller
--- tenant could read all 225 rows, 208 of which belong to another company.  That is the leak, and it is
--- the reason this migration goes further than the anon INSERT it started as.
+-- tenant could read all 225 rows, 208 of which belong to another company.  That is the
+-- leak, and it is the reason this migration goes further than the anon INSERT it
+-- started as.
 --
 -- THE FIX.  Two helpers carry the join once instead of nine times:
 -- is_project_member(project) and is_project_admin(project).  SECURITY DEFINER with a
@@ -65,10 +66,18 @@
 -- they had it.  To restore the stricter reading once something is approved, add an
 -- is_approved test to mmm_model_outputs_select_member.
 --
--- NOT TOUCHED.  public.aidt_service_override also carries `ALL to authenticated using
--- (true)`.  Its columns -- service_id, tj_name, fee_tjs, annual_volume -- are not
--- CLAIRE's data and nothing in this repository references it, so it is left for whoever
--- owns it to decide rather than locked from here.
+-- NOT TOUCHED HERE.  public.aidt_service_override also carries `ALL to authenticated
+-- using (true)`.  Its columns -- service_id, tj_name, fee_tjs, annual_volume -- are not
+-- CLAIRE's data, so it is left for whoever owns it to decide rather than locked from
+-- here.
+--
+-- Two corrections, added 2026-12-07 once the owner was found.  "Nothing in this
+-- repository references it" was true of this repository and wrong about the world: the
+-- table is read on every page load by the Agency of Innovation of Tajikistan's
+-- service-priority tool, a separate product in the leadership-tool repository, pointed
+-- at this database because the organisation had no free Supabase project at the time.
+-- And the decision has since been taken -- the table does not stay here with tightened
+-- policies, it leaves.  See 20261207103000_drop_aidt_service_override.sql.
 --
 -- ROWS: none.  This is DDL only.  In particular the 13 mmm_model_outputs rows whose
 -- project_id (11111111-2222-3333-4444-555555555555) is not a brand are not deleted;
